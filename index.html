@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Reindeer Games — Christmas Statistics Jeopardy</title>
+
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=JetBrains+Mono:wght@600;800&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- KaTeX for crisp math rendering -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+
+  <!-- Firebase Realtime Database (Compat SDK) -->
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
+
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <div id="snow-layer" aria-hidden="true"></div>
+
+  <!-- Top Navigation Bar -->
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-icon" aria-hidden="true">🎄</span>
+      <div>
+        <h1 class="brand-title">Reindeer Games</h1>
+        <span class="brand-sub">Christmas Statistics Jeopardy</span>
+      </div>
+    </div>
+
+    <div class="topbar-controls">
+      <span class="room-badge hidden" id="student-room-badge">
+        <span class="room-badge-label">Room</span>
+        <span class="room-code-text" id="student-room-code">----</span>
+      </span>
+
+      <button type="button" class="btn btn-outline btn-sm hidden" id="leave-room-btn">
+        ↩ Leave Game
+      </button>
+
+      <button type="button" class="btn btn-outline btn-sm" id="snow-toggle-btn">
+        ❄️ Snow: ON
+      </button>
+    </div>
+  </header>
+
+  <main class="student-shell">
+    <!-- ==================== VIEW 1: JOIN GAME ==================== -->
+    <section id="join-view" class="join-card">
+      <div style="font-size:2.6rem; margin-bottom:4px;">🦌❄️</div>
+      <h2 style="font-family:var(--font-display); font-size:1.7rem; color:var(--gold-light); margin:0 0 6px;">
+        Join Statistics Jeopardy
+      </h2>
+      <p class="small muted" style="margin:0 0 20px;">
+        Enter the 4-character Room Code on your teacher's board to join live!
+      </p>
+
+      <form id="join-form">
+        <div class="form-group">
+          <label class="form-label" for="join-code-input">Room Code</label>
+          <input
+            type="text"
+            id="join-code-input"
+            class="input input-code"
+            maxlength="6"
+            placeholder="NOEL"
+            autocomplete="off"
+            required
+          />
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="student-name-input">Your Name</label>
+          <input
+            type="text"
+            id="student-name-input"
+            class="input"
+            maxlength="32"
+            placeholder="First name or initials"
+            autocomplete="name"
+            required
+          />
+        </div>
+
+        <div class="form-group hidden" id="team-select-group">
+          <label class="form-label" for="student-team-select">Choose Your Team (optional)</label>
+          <select id="student-team-select" class="select"></select>
+        </div>
+
+        <div id="join-error" class="small hidden" style="color:#fca5a5; margin-bottom:12px; font-weight:700;"></div>
+
+        <button type="submit" class="btn btn-gold btn-lg" style="width:100%;" id="join-submit-btn">
+          🎅 Join Game
+        </button>
+      </form>
+
+      <div class="small muted mt-2" id="student-mode-hint"></div>
+    </section>
+
+    <!-- ==================== VIEW 2: LOBBY / WAITING ==================== -->
+    <section id="lobby-view" class="hidden">
+      <div class="student-lobby-banner">
+        <div style="font-size:2.4rem; margin-bottom:6px;">⛄</div>
+        <h2 style="font-family:var(--font-display); font-size:1.55rem; color:var(--gold-light); margin:0 0 6px;">
+          Waiting for Teacher...
+        </h2>
+        <p style="margin:0 0 12px;">
+          Signed in as <strong id="lobby-student-name">Student</strong>
+          <span class="submission-team-tag" id="lobby-team-badge" style="margin-left:6px;">Unassigned</span>
+        </p>
+        <p class="small muted" style="margin:0;">
+          When your teacher selects a tile on the Jeopardy board, the question will appear here automatically!
+        </p>
+      </div>
+
+      <h3 style="font-family:var(--font-display); color:var(--gold-light); margin:0 0 10px;">
+        🏆 Live Team Scoreboard
+      </h3>
+      <div class="scoreboard-strip" id="student-scoreboard"></div>
+    </section>
+
+    <!-- ==================== VIEW 3: LIVE QUESTION ==================== -->
+    <section id="student-question-view" class="question-stage hidden">
+      <div class="question-meta-bar">
+        <div class="question-category-pill">
+          <span id="sq-category">Category</span>
+        </div>
+        <span class="question-points-pill" id="sq-points">100 PTS</span>
+      </div>
+
+      <!-- Challenge notice if tile has a Reindeer Game -->
+      <div id="sq-challenge-banner" class="reindeer-banner hidden" style="padding:11px 16px;">
+        <div>
+          <div class="reindeer-banner-title" style="font-size:1.05rem;">
+            <span id="sq-ch-icon">🦌</span>
+            <span>REINDEER GAMES CHALLENGE: <span id="sq-ch-name"></span></span>
+          </div>
+          <div class="reindeer-banner-rule small" id="sq-ch-rule"></div>
+        </div>
+      </div>
+
+      <!-- Question Prompt + Table / SVG -->
+      <div class="question-prompt-box" id="sq-prompt-box"></div>
+
+      <!-- Status Card (Neutral when submitted; Green/Red ONLY after teacher clicks Grade) -->
+      <div id="student-status-card" class="student-status-card hidden"></div>
+
+      <!-- Answer Input Form -->
+      <form id="student-answer-form" class="student-answer-box">
+        <div id="sq-input-area"></div>
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; margin-top:12px; flex-wrap:wrap;">
+          <span class="small muted" id="sq-format-tip">Enter decimals, percentages, or fractions (e.g., 0.75, 75%, or 3/4).</span>
+          <button type="submit" class="btn btn-gold btn-lg" id="sq-submit-btn">
+            🚀 Submit Answer
+          </button>
+        </div>
+      </form>
+
+      <!-- Official Answer & Step-by-Step Solution (Shown ONLY after teacher clicks Button 2) -->
+      <div class="official-solution-box hidden" id="sq-official-solution">
+        <div class="official-answer-headline" id="sq-official-answer"></div>
+        <div class="official-solution-steps" id="sq-official-steps"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Scripts -->
+  <script src="config.js"></script>
+  <script src="firebase-config.js"></script>
+  <script src="js/sync.js"></script>
+  <script src="js/questions.js"></script>
+  <script src="js/grading.js"></script>
+  <script src="js/ui-helpers.js"></script>
+  <script src="js/student.js"></script>
+</body>
+</html>

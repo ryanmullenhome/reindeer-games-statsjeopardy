@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Teacher Dashboard — Reindeer Games: Christmas Statistics Jeopardy</title>
+
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=JetBrains+Mono:wght@600;800&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- KaTeX for crisp math rendering -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+
+  <!-- Firebase Realtime Database (Compat SDK — works on both GitHub Pages & local file://) -->
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
+
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <div id="snow-layer" aria-hidden="true"></div>
+
+  <!-- Top Navigation Bar -->
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-icon" aria-hidden="true">🦌</span>
+      <div>
+        <h1 class="brand-title">Reindeer Games</h1>
+        <span class="brand-sub">Christmas Statistics Jeopardy • Teacher Host Dashboard</span>
+      </div>
+    </div>
+
+    <div class="topbar-controls">
+      <div class="room-badge" id="room-badge" title="Click to copy Room Code" style="cursor:pointer;">
+        <span class="room-badge-label">Join Code</span>
+        <span class="room-code-text" id="room-code-display">----</span>
+      </div>
+
+      <button type="button" class="sync-pill demo" id="sync-status-btn" title="Configure Firebase Realtime Database">
+        💻 Local Demo Mode
+      </button>
+
+      <button type="button" class="sync-pill" id="sheets-status-btn" title="Connect Google Sheets to track student responses">
+        📊 Google Sheets
+      </button>
+
+      <button type="button" class="btn btn-outline btn-sm" id="projector-safe-btn" title="Keeps answer key collapsed and blurred while projected">
+        🔒 Projector-Safe: ON
+      </button>
+
+      <button type="button" class="btn btn-gold btn-sm" id="manage-teams-btn">
+        👥 Teams &amp; Students (<span id="student-count-badge">0</span>)
+      </button>
+
+      <button type="button" class="btn btn-crimson btn-sm" id="new-session-btn">
+        ✨ New Session
+      </button>
+
+      <button type="button" class="btn btn-outline btn-sm" id="snow-toggle-btn">
+        ❄️ Snow: ON
+      </button>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Live Team Scoreboard -->
+    <section aria-label="Team Scoreboard">
+      <div class="scoreboard-strip" id="scoreboard-strip"></div>
+    </section>
+
+    <!-- View 1: 5x5 Jeopardy Board -->
+    <section id="board-view" class="board-wrapper">
+      <div class="jeopardy-grid" id="jeopardy-grid"></div>
+      <div class="board-footer-info">
+        <div>
+          🎄 Click any tile to push the question live to all student devices.
+          <span class="muted">(5 hidden Reindeer Games Challenges are tucked inside the board!)</span>
+        </div>
+        <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+          <span id="tiles-remaining-label" class="muted">25 / 25 questions remaining</span>
+          <a href="index.html" target="_blank" class="btn btn-outline btn-sm" id="open-student-link">
+            📱 Open Student View ↗
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <!-- View 2: Active Question Stage -->
+    <section id="question-view" class="question-stage hidden">
+      <div class="question-meta-bar">
+        <div class="question-category-pill">
+          <span id="q-category-name">Category</span>
+        </div>
+        <div style="display:flex; align-items:center; gap:10px;">
+          <span class="question-points-pill" id="q-points-pill">100 PTS</span>
+        </div>
+      </div>
+
+      <!-- Optional Reindeer Games Challenge Banner -->
+      <div id="reindeer-banner" class="reindeer-banner hidden">
+        <div>
+          <div class="reindeer-banner-title">
+            <span id="rb-icon">🦌</span>
+            <span>REINDEER GAMES CHALLENGE: <span id="rb-name"></span></span>
+          </div>
+          <div class="reindeer-banner-rule" id="rb-rule"></div>
+        </div>
+        <button type="button" class="btn btn-gold btn-lg" id="open-challenge-modal-btn">
+          🎮 Launch Reindeer Game &amp; Bonus Scoring
+        </button>
+      </div>
+
+      <!-- Question Prompt + Optional Table / SVG Normal Curve -->
+      <div class="question-prompt-box" id="q-prompt-box"></div>
+
+      <!-- Projector-Safe Hidden Answer Key Drawer (Always Collapsed by Default) -->
+      <details class="projector-safe-drawer" id="teacher-key-drawer">
+        <summary>
+          <span>🔒 Teacher Answer Key (Projector-Safe — Hidden from Board)</span>
+          <span class="small muted">Click to expand / collapse</span>
+        </summary>
+        <div class="projector-safe-body">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
+            <span class="small muted">Blurred in Projector-Safe Mode so students can't read it on screen.</span>
+            <button type="button" class="btn btn-outline btn-sm" id="toggle-peek-blur-btn">
+              👁️ Unblur Peek
+            </button>
+          </div>
+          <div class="blurred-secret" id="teacher-key-secret">
+            <div style="font-weight:700; color:#86efac; margin-bottom:4px;" id="teacher-key-answer"></div>
+            <div class="small" id="teacher-key-solution"></div>
+          </div>
+        </div>
+      </details>
+
+      <!-- Official Solution Box (Visible to Projector + Pushed to Students ONLY after Button 2) -->
+      <div class="official-solution-box hidden" id="official-solution-box">
+        <div class="official-answer-headline" id="official-answer-headline"></div>
+        <div class="official-solution-steps" id="official-solution-steps"></div>
+      </div>
+
+      <!-- Student Submissions Panel -->
+      <div class="submissions-panel">
+        <div class="submissions-header">
+          <h2 class="submissions-title">
+            📬 Student Submissions
+            <span class="submission-count-pill" id="submission-count-pill">0 Submitted</span>
+          </h2>
+          <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+            <label class="small muted" style="display:inline-flex; align-items:center; gap:5px; cursor:pointer;">
+              <input type="checkbox" id="chime-toggle" checked /> 🔔 Submit chime
+            </label>
+            <button type="button" class="btn btn-gold" id="reveal-grades-btn">
+              ✅ Reveal &amp; Grade Student Answers
+            </button>
+          </div>
+        </div>
+        <p class="small muted mb-1" id="submissions-hint">
+          Submissions appear below as neutral alerts. Answers and green/red grading stay hidden until you click <strong>Reveal &amp; Grade Student Answers</strong>.
+        </p>
+        <div class="submission-grid" id="submission-grid"></div>
+      </div>
+
+      <!-- Manual Point Awarding Panel -->
+      <div class="award-panel">
+        <div class="award-panel-header">
+          <div>
+            <strong>🏆 Award / Deduct Points</strong>
+            <span class="small muted" id="award-value-hint"> — Click any team to add or subtract points</span>
+          </div>
+        </div>
+        <div class="award-team-grid" id="award-team-grid"></div>
+      </div>
+
+      <!-- Question Control Bar -->
+      <div class="question-control-bar">
+        <div class="control-group">
+          <button type="button" class="btn btn-green btn-lg" id="reveal-solution-btn">
+            📢 Reveal Official Solution to Class
+          </button>
+        </div>
+        <div class="control-group">
+          <button type="button" class="btn btn-outline" id="return-unlock-btn" title="Go back without marking this tile used">
+            ↩ Cancel (Keep Tile Open)
+          </button>
+          <button type="button" class="btn btn-crimson btn-lg" id="back-to-board-btn">
+            ✓ Done — Back to Board
+          </button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== MODAL: MANAGE TEAMS & STUDENTS ==================== -->
+  <div class="modal-backdrop hidden" id="teams-modal">
+    <div class="modal-card wide">
+      <div class="modal-header">
+        <h2 class="modal-title">👥 Manage Teams &amp; Students</h2>
+        <button type="button" class="modal-close" data-close-modal="teams-modal" aria-label="Close">&times;</button>
+      </div>
+
+      <!-- Teams Editor -->
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:10px; flex-wrap:wrap;">
+        <div>
+          <strong>Teams (<span id="team-count-label">4</span> / 7 max)</strong>
+          <div class="small muted">Edit team names, adjust scores manually, or add up to 7 teams.</div>
+        </div>
+        <button type="button" class="btn btn-gold btn-sm" id="add-team-btn">+ Add Team</button>
+      </div>
+      <div id="manage-teams-list"></div>
+
+      <hr style="border:none; border-top:1px solid rgba(255,255,255,0.14); margin:18px 0;" />
+
+      <!-- Students Roster & Manual Assignment -->
+      <div style="margin-bottom:10px;">
+        <strong>Students &amp; Team Assignments</strong>
+        <div class="small muted">Add a student manually or reassign any connected student to a different team.</div>
+      </div>
+
+      <form id="manual-add-student-form" style="display:grid; grid-template-columns:1fr 190px auto; gap:8px; margin-bottom:14px;">
+        <input type="text" class="input" id="manual-student-name" placeholder="Student name (e.g., Maya)" required />
+        <select class="select" id="manual-student-team"></select>
+        <button type="submit" class="btn btn-green">+ Add Student</button>
+      </form>
+
+      <div id="manage-roster-list"></div>
+
+      <div style="display:flex; justify-content:flex-end; margin-top:16px;">
+        <button type="button" class="btn btn-gold" data-close-modal="teams-modal">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: REINDEER GAMES CHALLENGE ==================== -->
+  <div class="modal-backdrop hidden" id="challenge-modal">
+    <div class="modal-card wide">
+      <div class="modal-header">
+        <h2 class="modal-title" id="cm-title">🦌 Reindeer Games Challenge!</h2>
+        <button type="button" class="modal-close" data-close-modal="challenge-modal" aria-label="Close">&times;</button>
+      </div>
+
+      <div style="background:rgba(185,28,28,0.28); border:1px solid var(--gold); border-radius:var(--radius-md); padding:14px 16px; margin-bottom:14px;">
+        <div style="font-size:1.15rem; font-weight:700; color:var(--gold-light);" id="cm-subtitle"></div>
+        <div class="mt-1" id="cm-rule"></div>
+      </div>
+
+      <!-- Built-in Blind 5-Second Stopwatch (Shown ONLY for Five Second Challenge) -->
+      <div class="blind-timer-box hidden" id="blind-timer-section">
+        <div class="small muted">Press <strong>START</strong> (or Spacebar). Display hides after <strong>1.50s</strong> — stop as close to <strong>5.00s</strong> as possible!</div>
+        <div class="timer-readout" id="timer-readout">0.00s</div>
+        <div id="timer-result-badge" class="timer-result-badge hidden"></div>
+        <div style="display:flex; justify-content:center; gap:10px; flex-wrap:wrap; margin-top:14px;">
+          <button type="button" class="btn btn-green btn-lg" id="timer-start-stop-btn">▶ START TIMER (Space)</button>
+          <button type="button" class="btn btn-outline" id="timer-reset-btn">↺ Reset</button>
+          <button type="button" class="btn btn-outline btn-sm" id="timer-clear-history-btn">Clear Attempts</button>
+        </div>
+        <div class="timer-history" id="timer-history"></div>
+      </div>
+
+      <!-- Single (1x) vs Double (2x) Bonus Point Controls -->
+      <div class="award-panel" style="margin-bottom:0;">
+        <div class="award-panel-header">
+          <div>
+            <strong>🎁 Reindeer Game Bonus Points</strong>
+            <div class="small muted">Choose Single (1×) or Double (2×) points and press + / − for any team.</div>
+          </div>
+          <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+            <div class="multiplier-toggle" role="group" aria-label="Point multiplier">
+              <button type="button" class="multiplier-btn active" id="mult-1x-btn">Single (1×)</button>
+              <button type="button" class="multiplier-btn" id="mult-2x-btn">Double (2×)</button>
+            </div>
+            <span class="question-points-pill" id="cm-active-points-pill" style="font-size:0.95rem;">300 PTS</span>
+          </div>
+        </div>
+        <div class="award-team-grid" id="cm-award-grid"></div>
+      </div>
+
+      <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:16px;">
+        <button type="button" class="btn btn-gold" data-close-modal="challenge-modal">Back to Question</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: FIREBASE SETUP ==================== -->
+  <div class="modal-backdrop hidden" id="firebase-modal">
+    <div class="modal-card wide">
+      <div class="modal-header">
+        <h2 class="modal-title">🔥 Firebase Realtime Database Setup</h2>
+        <button type="button" class="modal-close" data-close-modal="firebase-modal" aria-label="Close">&times;</button>
+      </div>
+
+      <p class="small muted">
+        Currently running in: <strong id="fb-mode-text">Local Demo Mode</strong>.<br />
+        In <strong>Local Demo Mode</strong>, you can test <code>teacher.html</code> and <code>index.html</code> in two tabs on this computer right away. To play live across student Chromebooks/phones on GitHub Pages or Netlify, connect a free Firebase Realtime Database:
+      </p>
+
+      <ol class="small" style="padding-left:20px; line-height:1.7;">
+        <li>Create a free project at <strong>console.firebase.google.com</strong> → <strong>Build → Realtime Database → Create Database</strong>.</li>
+        <li>Under <strong>Project Settings → Your apps → Web (&lt;/&gt;)</strong>, copy your <code>firebaseConfig</code> object.</li>
+        <li>Paste it into <code>firebase-config.js</code> (for all students on GitHub Pages/Netlify), or paste it below to test live on this browser:</li>
+      </ol>
+
+      <div class="form-group mt-1">
+        <label class="form-label" for="fb-config-input">Paste your Firebase Config JSON or JS object (must include <code>databaseURL</code>):</label>
+        <textarea class="textarea" id="fb-config-input" rows="6" placeholder='{
+  "apiKey": "...",
+  "authDomain": "...",
+  "databaseURL": "https://your-project-default-rtdb.firebaseio.com",
+  "projectId": "..."
+}'></textarea>
+      </div>
+
+      <div style="display:flex; gap:10px; flex-wrap:wrap; justify-content:space-between; align-items:center;">
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button type="button" class="btn btn-gold" id="fb-save-btn">Save &amp; Connect Firebase</button>
+          <button type="button" class="btn btn-outline" id="fb-copy-file-btn">📋 Copy as firebase-config.js</button>
+        </div>
+        <button type="button" class="btn btn-outline btn-sm" id="fb-reset-demo-btn">Switch Back to Local Demo</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: GOOGLE SHEETS TRACKER ==================== -->
+  <div class="modal-backdrop hidden" id="sheets-modal">
+    <div class="modal-card wide">
+      <div class="modal-header">
+        <h2 class="modal-title">📊 Google Sheets Response Tracker</h2>
+        <button type="button" class="modal-close" data-close-modal="sheets-modal" aria-label="Close">&times;</button>
+      </div>
+
+      <p class="small muted">
+        Status: <strong id="sheets-mode-text">Not connected yet</strong> •
+        Responses recorded this session: <strong id="sheets-logged-count">0</strong>
+      </p>
+
+      <ol class="small" style="padding-left:20px; line-height:1.7;">
+        <li>Open a Google Sheet → click <strong>Extensions → Apps Script</strong>.</li>
+        <li>Paste the contents of <strong><code>Code.gs</code></strong>, save, and click <strong>Deploy → New deployment → Web app</strong> (Execute as: <em>Me</em>, Who has access: <em>Anyone</em>).</li>
+        <li>Paste the deployed Web App URL below (or into <code>config.js</code> before uploading to GitHub Pages):</li>
+      </ol>
+
+      <div class="form-group mt-1">
+        <label class="form-label" for="sheets-url-input">Google Apps Script Web App URL (ends in <code>/exec</code>)</label>
+        <input
+          type="url"
+          class="input"
+          id="sheets-url-input"
+          placeholder="https://script.google.com/macros/s/AKfycb.../exec"
+        />
+      </div>
+
+      <div style="margin-bottom:16px;">
+        <label class="small" style="display:inline-flex; align-items:center; gap:8px; cursor:pointer;">
+          <input type="checkbox" id="sheets-autolog-toggle" checked />
+          Auto-log student answers to the <strong>Responses</strong> tab when clicking <em>Done — Back to Board</em>
+        </label>
+      </div>
+
+      <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:14px;">
+        <button type="button" class="btn btn-gold" id="sheets-save-btn">💾 Save URL</button>
+        <button type="button" class="btn btn-green" id="sheets-test-btn">🧪 Send Test Row</button>
+        <button type="button" class="btn btn-outline" id="sheets-summary-btn">📤 Send Session Summary</button>
+        <button type="button" class="btn btn-outline" id="sheets-csv-btn">⬇️ Download CSV Backup</button>
+        <a
+          href="https://docs.google.com/spreadsheets/d/1-rWBsqjgRZ9dRIW5rElxgGkrCJb56kXXzdAv452KVbE/edit?usp=sharing"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="btn btn-outline"
+          id="sheets-open-link"
+        >
+          📄 Open Google Sheet ↗
+        </a>
+      </div>
+
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; padding-top:12px; border-top:1px solid rgba(255,255,255,0.12);">
+        <button type="button" class="btn btn-outline btn-sm" id="sheets-copy-config-btn">📋 Copy full config.js</button>
+        <button type="button" class="btn btn-gold btn-sm" data-close-modal="sheets-modal">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Scripts -->
+  <script src="config.js"></script>
+  <script src="firebase-config.js"></script>
+  <script src="js/sync.js"></script>
+  <script src="js/questions.js"></script>
+  <script src="js/grading.js"></script>
+  <script src="js/sheets.js"></script>
+  <script src="js/ui-helpers.js"></script>
+  <script src="js/teacher.js"></script>
+</body>
+</html>
