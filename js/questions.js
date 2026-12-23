@@ -157,8 +157,7 @@
       grading: {
         type: 'probability',
         expected: 0.75,
-        tolerance: 0.005,
-        placeholder: 'e.g., 0.75 or 75%'
+        tolerance: 0.005
       }
     },
     {
@@ -172,8 +171,7 @@
       grading: {
         type: 'probability',
         expected: 0.80,
-        tolerance: 0.005,
-        placeholder: 'e.g., 0.80 or 80%'
+        tolerance: 0.005
       }
     },
     {
@@ -187,8 +185,7 @@
       grading: {
         type: 'probability',
         expected: 0.34,
-        tolerance: 0.005,
-        placeholder: 'e.g., 0.34 or 34%'
+        tolerance: 0.005
       },
       reindeerChallenge: {
         id: 'five_second',
@@ -209,8 +206,7 @@
       grading: {
         type: 'probability',
         expected: 0.47799375,
-        tolerance: 0.003,
-        placeholder: 'e.g., 0.4780 or 47.8%'
+        tolerance: 0.003
       }
     },
     {
@@ -224,8 +220,7 @@
       grading: {
         type: 'probability',
         expected: 1 / 19,
-        tolerance: 0.003,
-        placeholder: 'e.g., 1/19, 0.0526, or 5.26%'
+        tolerance: 0.003
       }
     },
 
@@ -241,8 +236,7 @@
       grading: {
         type: 'probability',
         expected: 0.40,
-        tolerance: 0.005,
-        placeholder: 'e.g., 0.40 or 40%'
+        tolerance: 0.005
       }
     },
     {
@@ -257,8 +251,7 @@
       grading: {
         type: 'probability',
         expected: 0.60,
-        tolerance: 0.005,
-        placeholder: 'e.g., 30/50, 0.60, or 60%'
+        tolerance: 0.005
       }
     },
     {
@@ -272,8 +265,7 @@
       grading: {
         type: 'probability',
         expected: 0.24,
-        tolerance: 0.005,
-        placeholder: 'e.g., 0.24 or 24%'
+        tolerance: 0.005
       }
     },
     {
@@ -286,8 +278,7 @@
       solution: `$P(\\text{Tree} \\mid \\text{Lights}) = \\frac{0.20}{0.50} = 0.40 = P(\\text{Tree})$ (or $0.40 \\times 0.50 = 0.20 = P(\\text{Both})$).`,
       grading: {
         type: 'yes_no_justify',
-        expectedChoice: 'yes',
-        placeholder: 'Show your math (e.g., 0.40 × 0.50 = 0.20)'
+        expectedChoice: 'yes'
       },
       reindeerChallenge: {
         id: 'chicken_flip',
@@ -308,8 +299,7 @@
       grading: {
         type: 'probability',
         expected: 0.625,
-        tolerance: 0.005,
-        placeholder: 'e.g., 5/8, 0.625, or 62.5%'
+        tolerance: 0.005
       }
     },
 
@@ -335,8 +325,7 @@
       grading: {
         type: 'probability',
         expected: 0.158655,
-        tolerance: 0.003,
-        placeholder: 'e.g., 0.1587 or 15.87%'
+        tolerance: 0.003
       }
     },
     {
@@ -360,8 +349,7 @@
       grading: {
         type: 'probability',
         expected: 0.10565,
-        tolerance: 0.003,
-        placeholder: 'e.g., 0.1056 or 10.56%'
+        tolerance: 0.003
       },
       reindeerChallenge: {
         id: 'basketball',
@@ -394,8 +382,7 @@
       grading: {
         type: 'probability',
         expected: 0.774538,
-        tolerance: 0.003,
-        placeholder: 'e.g., 0.7745 or 77.45%'
+        tolerance: 0.003
       }
     },
     {
@@ -410,8 +397,7 @@
         type: 'number',
         expected: 21.8448,
         tolerance: 0.06,
-        unitHint: 'oz',
-        placeholder: 'e.g., 21.84 oz'
+        unitHint: 'oz'
       }
     },
     {
@@ -426,8 +412,7 @@
         type: 'number',
         expected: 2.8946,
         tolerance: 0.05,
-        unitHint: 'minutes',
-        placeholder: 'e.g., 2.89 minutes'
+        unitHint: 'minutes'
       }
     },
 
@@ -443,8 +428,7 @@
       grading: {
         type: 'probability',
         expected: 0.25412184,
-        tolerance: 0.003,
-        placeholder: 'e.g., 0.2541 or 25.41%'
+        tolerance: 0.003
       }
     },
     {
@@ -458,8 +442,7 @@
       grading: {
         type: 'probability',
         expected: 0.16728975,
-        tolerance: 0.003,
-        placeholder: 'e.g., 0.1673 or 16.73%'
+        tolerance: 0.003
       }
     },
     {
@@ -473,8 +456,7 @@
       grading: {
         type: 'probability',
         expected: 0.53393555,
-        tolerance: 0.003,
-        placeholder: 'e.g., 0.5339 or 53.39%'
+        tolerance: 0.003
       },
       reindeerChallenge: {
         id: 'snake_game',
@@ -531,8 +513,7 @@
       grading: {
         type: 'probability',
         expected: 0.1024,
-        tolerance: 0.003,
-        placeholder: 'e.g., 0.1024 or 10.24%'
+        tolerance: 0.003
       }
     },
     {
@@ -546,8 +527,7 @@
       grading: {
         type: 'probability',
         expected: 0.725375,
-        tolerance: 0.003,
-        placeholder: 'e.g., 0.7254 or 72.54%'
+        tolerance: 0.003
       }
     },
     {
@@ -561,8 +541,7 @@
       grading: {
         type: 'probability',
         expected: 0.31640625,
-        tolerance: 0.003,
-        placeholder: 'e.g., 0.3164 or 31.64%'
+        tolerance: 0.003
       }
     },
     {
@@ -577,8 +556,7 @@
         type: 'number',
         expected: 8,
         tolerance: 0.02,
-        unitHint: 'pulls',
-        placeholder: 'e.g., 8'
+        unitHint: 'pulls'
       },
       reindeerChallenge: {
         id: 'radio_roulette',

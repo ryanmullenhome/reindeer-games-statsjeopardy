@@ -265,16 +265,16 @@
   function renderInputControls(q) {
     const g = q.grading;
     if (g.type === 'mean_sd') {
-      el.sqFormatTip.textContent = `Enter both Mean (μ) and Standard Deviation (σ)${g.unitHint ? ' in ' + g.unitHint : ''}.`;
+      el.sqFormatTip.textContent = `Enter both Mean (μ) and Standard Deviation (σ)${g.unitHint ? ' in ' + g.unitHint : ''}. Round to 2 decimal places if needed.`;
       el.sqInputArea.innerHTML = `
         <div class="two-col-inputs">
           <div class="form-group" style="margin-bottom:0;">
             <label class="form-label" for="ans-mean">Mean (μ)</label>
-            <input type="text" id="ans-mean" class="input" placeholder="e.g., ${g.expectedMean}" autocomplete="off" required />
+            <input type="text" id="ans-mean" class="input" placeholder="Enter mean" autocomplete="off" required />
           </div>
           <div class="form-group" style="margin-bottom:0;">
             <label class="form-label" for="ans-sd">Standard Deviation (σ)</label>
-            <input type="text" id="ans-sd" class="input" placeholder="e.g., 2.74" autocomplete="off" required />
+            <input type="text" id="ans-sd" class="input" placeholder="Enter standard deviation" autocomplete="off" required />
           </div>
         </div>
       `;
@@ -290,14 +290,18 @@
         </div>
         <div class="form-group" style="margin-bottom:0;">
           <label class="form-label" for="ans-justify">Math Justification</label>
-          <input type="text" id="ans-justify" class="input" placeholder="${ReindeerUI.escapeHtml(g.placeholder || 'Show your math...')}" autocomplete="off" />
+          <input type="text" id="ans-justify" class="input" placeholder="Show the math that justifies your choice" autocomplete="off" />
         </div>
       `;
     } else {
       el.sqFormatTip.textContent =
         g.type === 'probability'
-          ? 'Enter a decimal, percentage, or fraction (e.g., 0.75, 75%, or 3/4).'
-          : `Enter your numeric answer${g.unitHint ? ' (in ' + g.unitHint + ')' : ''}.`;
+          ? 'Enter a decimal, percentage, or fraction (round decimals to 4 places if needed).'
+          : `Enter your numeric answer${g.unitHint ? ' in ' + g.unitHint : ''} (round to 2 decimal places if needed).`;
+      const placeholder =
+        g.type === 'probability'
+          ? 'Enter decimal, %, or fraction'
+          : `Enter numeric answer${g.unitHint ? ' (' + g.unitHint + ')' : ''}`;
       el.sqInputArea.innerHTML = `
         <div class="form-group" style="margin-bottom:0;">
           <label class="form-label" for="ans-single">Your Answer</label>
@@ -306,7 +310,7 @@
             id="ans-single"
             class="input"
             style="font-size:1.2rem; font-family:var(--font-mono);"
-            placeholder="${ReindeerUI.escapeHtml(g.placeholder || 'Type your answer...')}"
+            placeholder="${ReindeerUI.escapeHtml(placeholder)}"
             autocomplete="off"
             required
           />
